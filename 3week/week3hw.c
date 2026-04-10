@@ -10,8 +10,11 @@ void list_to_set(arrlist_t *listp, arrlist_t *setp) {
   init_list(setp, 0); // 빈 집합으로 초기화
   for (int i = 0; i < len(listp); i++) {
     int val = get_at(listp, i);
+    //get_at:배열의 i번째 원소를 반환>>val에 저장
     // 결과 집합(setp)에 이미 해당 값이 없는 경우에만 추가 (중복 방지 핵심)
+    //find:배열에 val이 있으면 그 위치를 반환, 없으면 -1을 반환
     if (find(setp, val) == -1) {
+      //add_list:배열의 끝에 val을 추가
       add_list(setp, val);
     }
   }
@@ -26,6 +29,7 @@ void hap(arrlist_t *set1, arrlist_t *set2, arrlist_t *result) {
   // 2. 두 번째 집합의 원소 중 결과 집합에 없는 것만 골라 넣음
   for (int i = 0; i < len(set2); i++) {
     int val = get_at(set2, i);
+    //find를 통해서 찾은 후 없으면 추가
     if (find(result, val) == -1)
       add_list(result, val);
   }
