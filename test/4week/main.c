@@ -1,85 +1,63 @@
+/*
+좌표리스트를 이용한 집합 변환
+구조체 포인터를 요소로 사용해 데이터 추상화 구현*/
 #define _CRT_SECURE_NO_WARNINGS
 #include "arrlist.h"
 #include <stdio.h>
+#include <stdlib.h>
 
-void list_to_set(arrlist_t *listp, arrlist_t *setp) {
-  for (int i = 0; i < len(listp); i++) {
-    elem_t e = get_at(listp, i);
-    if (find(setp, e) == -1) {
-      add_list(setp, e);
-    }
-  }
-}
+//추가 함수 선언
+void list_to_set(arrlist_t*listp,arrlist_t* setp); //리스트를 집합으로 변환 (중복 제거)
+void show_status(arrlist_t* listp); //좌표 범위 및 개수 출력
+void show_board(arrlist_t* listp); //10x10 보드에 좌표
 
-void show_status(arrlist_t *listp) {
-  if (len(listp) == 0)
-    return;
-  int min_r = 9, max_r = 0, min_c = 9, max_c = 0;
-  for (int i = 0; i < len(listp); i++) {
-    elem_t e = get_at(listp, i);
-    if (e->r < min_r)
-      min_r = e->r;
-    if (e->r > max_r)
-      max_r = e->r;
-    if (e->c < min_c)
-      min_c = e->c;
-    if (e->c > max_c)
-      max_c = e->c;
-  }
-  printf(">> 좌표범위 행 %d~%d, 열 %d~%d (총 %d개)\n", min_r, max_r, min_c,
-         max_c, len(listp));
-}
+int main(){
+  arrlist_t mylist[3],myset[3];
+  //데이터 입력 및 집합 생성부
 
-void show_board(arrlist_t *listp) {
-  char board[10][10];
-
-  // TODO: (2) board의 모든 위치(10x10)를 마침표('.')로 초기화하세요.
-
-  // TODO: (3) listp에 들어있는 요소들의 좌표값(r, c)을 참조하여
-  // 보드의 해당 위치를 구조체의 번호(n)를 문자로 바꿔서 찍어주세요.
-  // 힌트: 번호를 10으로 나눈 나머지(n % 10)에 '0' 문자를 더해 기록
-
-  printf("  0 1 2 3 4 5 6 7 8 9\n");
-  for (int i = 0; i < 10; i++) {
-    printf("%d ", i);
-    for (int j = 0; j < 10; j++)
-      printf("%c ", board[i][j]);
-    printf("\n");
-  }
-}
-
-int main() {
-  arrlist_t mylist[3], myset[3];
-  for (int i = 0; i < 3; i++) {
+  for(int i=0;i<3;i++){
     printf("\n[리스트 %d] 요소 5개 입력 (번호 행 열 순서):\n", i + 1);
     init_list(&mylist[i], 5);
-    input_list(&mylist[i]);
+    input_list(&mylist[i]); // 내부적으로 elemcoord.c의 get_next() 호출
 
     init_list(&myset[i], 0);
-    list_to_set(&mylist[i], &myset[i]);
+    list_to_set(&mylist[i], &myset[i]); // 중복 좌표 제거
 
     printf("리스트 %d: ", i + 1);
     print_list(&mylist[i]);
     printf("집합 %d:   ", i + 1);
     print_list(&myset[i]);
   }
-
+  //결과 선택 출력부
   int choice;
-  printf("\n--- 보드 확인 서비스 ---\n");
-  while (1) {
-    printf("확인할 집합 번호 입력 (1~3, 종료는 0): ");
+  printf("보드 확인 서비스");
+  while(1){
+    printf("확인할 집합 번호 입력 ");
     if (scanf("%d", &choice) != 1 || choice == 0)
       break;
-    int idx = choice - 1;
-    if (idx >= 0 && idx < 3) {
+    //인덱스는 0부터 시작하므로 입력값에서 1을 빼서 사용
+    int idx=choice-1;
+    if(idx>=0&&idx<3){
+      printf("\n[선택한 집합 %d 정보\n]",choice);
       print_list(&myset[idx]);
-      show_status(&myset[idx]);
-      show_board(&myset[idx]);
-    } else {
-      printf("잘못된 번호입니다.\n");
+      show_status(&myset[idx]); // 현재 집합의 r, c 최소/최대값 및 개수
+      show_board(&myset[idx]);  // 10x10 화면에 표시
+    }else{
+      printf("잘못된 번호입니다\n");
+
     }
   }
-  for (int i = 0; i < 3; i++)
+  for(int i=0;i<3;i++){
     free_list(&mylist[i]);
+
+  }
+  printf("프로그램을 종료합니다");
   return 0;
+
 }
+
+/*
+릿트의 요소*/
+
+
+

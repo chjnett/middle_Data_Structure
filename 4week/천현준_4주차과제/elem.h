@@ -22,3 +22,7 @@ void free_elem(elem_t e);                // 요소에 할당된 메모리 해제
 int compare(elem_t lhs, elem_t rhs);     // 두 요소의 크기 비교 (집합 연산용)
 
 #endif
+
+
+//n>>좌표 번호,r>>행,c>>열
+

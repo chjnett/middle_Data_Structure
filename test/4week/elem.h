@@ -1,10 +1,11 @@
 #ifndef _ELEM_H_
 #define _ELEM_H_
 
+
 typedef struct xy {
-  int n;
-  int r;
-  int c;
+    int n; // 좌표 번호
+    int r; // 행 (Row)
+    int c; // 열 (Column)
 } coord;
 
 typedef coord *elem_t;

@@ -58,16 +58,25 @@ char* delete_list(int pos) {
 *   **분석**: 빈 공간을 메우기 위해 데이터를 **앞으로** 당깁니다.
 *   **의미**: 배열 자료구조의 특징인 '연속된 메모리'를 유지하기 위한 필수 작업입니다. 데이터가 많을수록 이동 비용이 커지며 이는 $O(n)$의 시간 복잡도를 가집니다.
 
-### 2. 아키텍처 흐름도
+### 2. 아키텍처 흐름도 (데이터 생명주기)
+배열 안에 문자열 자체를 넣는 게 아니라, **"주소"만 보관**한다는 점이 핵심입니다.
 ```mermaid
-graph LR
-    User([사용자]) --> Input["input_list"]
-    Input --> GN["get_next: malloc 할당"]
-    GN --> Array["char* numbers 포인터 배열"]
-    Array --> Menu{"메뉴 선택"}
-    Menu --> Add["add/insert: 주소 저장"]
-    Menu --> Del["delete: 주소 이동 및 반환"]
-    Del --> Free["free: 힙 메모리 해제"]
+graph TD
+    User(["👤 사용자 입력 (예: 'Apple')"]) --> Buf["20칸짜리 임시 버퍼 (buf) 에 일단 저장"]
+    Buf --> Malloc{"🤔 몇 글자인가? (strlen+1)"}
+    
+    Malloc -- "6바이트 공간 완성!" --> Heap["📦 힙(Heap) 영역 내 전용 메모리 할당"]
+    Heap --> Copy["strncpy: buf의 'Apple'을 힙 공간으로 복사"]
+    
+    Copy --> PointerArr["🗂 포인터 배열 (numbers)"]
+    PointerArr -. "나는 주소만 갖고 있을게!" .-> Heap
+    
+    subgraph "데이터 밀기/당기기 연산"
+    Insert["삽입 연산 (insert_list)"] --> PushBack["👉 기존 데이터들을 [뒤]로 한 칸씩 밀어냄"]
+    Delete["삭제 연산 (delete_list)"] --> PullFront["👈 빈 공간을 채우기 위해 [앞]으로 당김"]
+    end
+    
+    Delete --> Free["🗑 삭제된 주소는 버리지 말고 꼭 free() 로 해제!"]
 ```
 
 ---
@@ -147,17 +156,28 @@ void cha(arrlist_t *set1, arrlist_t *set2, arrlist_t *result) {
 }
 ```
 
-### 2. 아키텍처 흐름도
+### 2. 아키텍처 흐름도 (모듈화와 집합 로직)
+여러 소스 파일이 각자의 역할만 충실히 수행하도록 나누는 **모듈화**의 정석을 보여줍니다.
 ```mermaid
 graph TD
-    H["arrlist.h: ADT 인터페이스"]
-    C["arrlist.c: 구현부"]
-    M["week3hw.c: 응용 프로그램"]
+    subgraph "설계도 (Interface)"
+        H["📄 arrlist.h<br/>(리스트의 모양과 기능 이름표 모음)"]
+    end
     
-    H -- 정의 --> C
-    C -- 함수 제공 --> M
-    M -- "list_to_set (중복 제거)" --> Set["집합 데이터"]
-    Set -- "합/교/차집합 연산" --> Result["결과 리스트"]
+    subgraph "공장 (Implementation)"
+        C["⚙️ arrlist.c<br/>(add, find 등 실제 기능이 작동하는 공장)"]
+        H -. "나를 참고해서 만들어!" .-> C
+    end
+    
+    subgraph "매장 (Application)"
+        M["🏪 week3hw.c<br/>(우리가 직접 쓰는 메인 프로그램)"]
+        H -. "어떤 기능이 있는지 메뉴판 확인" .-> M
+        C -- "실제 기능 제공" --> M
+    end
+    
+    M --> Logic{"중복인가? (find 활용)"}
+    Logic -- "-1 (없다)" --> Add["✅ 집합에 추가 (add_list)"]
+    Logic -- "인덱스 반환 (있다)" --> Reject["🚫 무시 (중복 방지)"]
 ```
 
 ---
@@ -230,25 +250,29 @@ void show_board(arrlist_t* listp) {
 ```
 *   **분석**: `get_at` 함수로 추상화된 요소를 계속 꺼내온 뒤, `main.c`에서는 자신이 가진 `coord`라는 지식을 이용해 화면에 그래픽으로(텍스트 기반 GUI) 나타냅니다.
 
-### 2. 아키텍처 흐름도
+### 2. 아키텍처 흐름도 (데이터 추상화 시스템)
+리스트는 내용물을 모릅니다! `compare`라는 통역사에게 판단을 맡길 뿐입니다.
 ```mermaid
 graph TD
-    subgraph "데이터 영역 (Concept: Abstraction)"
-        E["elem.h: elem_t 선언"]
-        EC["elemcoord.c: coord 로직 구현"]
+    subgraph "데이터 영역 (해석가)"
+        E["💡 elem.h (elem_t = coord*)"]
+        EC["🔍 elemcoord.c (구체적인 비교 로직)"]
     end
     
-    subgraph "자료구조 영역 (Concept: Reusable)"
-        A["arrlist.c: 범용 리스트 연산"]
+    subgraph "알고리즘 영역 (블라인드 테스트)"
+        A["🧠 arrlist.c<br/>자료구조의 핵심 기능 수행.<br/>(데이터 내용엔 절대 관심 없음)"]
     end
     
-    subgraph "응용 영역 (Concept: Application)"
-        MA["main.c: 보드 출력 및 관리"]
+    subgraph "메인 실행 영역 (지휘자)"
+        MA["🎬 main.c<br/>데이터를 받아 보드에 그림을 그림"]
     end
     
-    EC -- "compare/str 제공" --> A
-    A -- "add/find/get 제공" --> MA
-    MA -- "좌표 데이터 시각화" --> Board["10x10 보드"]
+    MA -- "1. 나 이거 리스트에 넣을래" --> A
+    A -- "2. 이 두 개 같은 데이터야?" --> EC
+    EC -- "3. (compare 결과) 응, 똑같은 애야 (0 반환)" --> A
+    A -- "4. 그래? 그럼 안 넣을게 (중복 방지)" --> MA
+    
+    MA --> Board["🗺 10x10 보드판 좌표 번호 시각화 출력 완료"]
 ```
 
 ---
@@ -312,25 +336,114 @@ else {
 ```
 *   **분석**: `elem_t`의 자료형만 바꾸고 스택의 구조(`push`, `pop`, `realloc` 로직)를 100% 동일하게 재활용함으로써, 완전히 다른 두 가지 문제(수학적 수식 계산 vs 문자열 포맷팅)를 해결한 우수한 사례입니다.
 
-### 2. 아키텍처 흐름도
+### 2. 아키텍처 흐름도 (LIFO 스택과 확장)
+후위 표기식(피연산자 피연산자 연산자)을 만났을 때 스택이 어떻게 반응하는지 보여줍니다.
 ```mermaid
-graph LR
-    Exp["후위 수식 입력"] --> Token["토큰 분리"]
-    Token --> Op{"연산자 vs 피연산자"}
+graph TD
+    Input["✍️ 수식 토큰 읽기 (예: '1 2 +')"] --> Tokenizer["가장 앞의 덩어리 하나 가져옴"]
     
-    Op -- 피연산자 --> Push["Stack Push"]
-    Op -- 연산자 --> Pop["Stack Pop 2회"]
+    Tokenizer --> Check{"이게 숫자야, 연산자야?"}
+    Check -- "숫자 (1, 2)" --> Push["📥 일단 스택 깊숙이 보관 (Push)"]
+    Push --> Tokenizer
     
-    Pop --> Calc["계산 수행"]
-    Calc --> ResultPush["결과 Push"]
+    Check -- "연산자 (+)" --> Pop["📤 스택에서 가장 최근 숫자 2개 꺼내기 (Pop)"]
+    Pop --> Calculate["🧮 방금 꺼낸 두 개로 계산 (1 + 2)"]
+    Calculate --> ResultPush["📥 계산 결과(3)를 다시 스택에 넣기"]
+    ResultPush --> Tokenizer
     
-    subgraph "Stack (LIFO)"
-        S["Dynamic Array"]
-        S -- "Capacity Full" --> Re["realloc: 용량 확장"]
+    subgraph "스택 메모리 동적 확장 시스템"
+        PushCheck{"스택 방이 꽉 찼나요? (is_full)"}
+        PushCheck -- YES --> Realloc["🔧 capacity 2배 확장! (realloc)"]
     end
+    Push -. "넣기 전에 항상 확인" .-> PushCheck
+```
+
+```
+
+---
+
+## 📅 6주차: 스택을 활용한 미로 탐색 (DFS)
+**목표:** 스택(Stack)을 응용하여 갈림길을 기억하고, 막힌 길에서 되돌아올 수 있는 깊이 우선 탐색(DFS, Depth-First Search) 알고리즘을 구현합니다.
+
+### 1. 코드 상세 분석
+
+#### A. 미로 탐색과 방문 기록 (`find_miro`)
+탐색 스택(`s`)에서 현재 위치를 꺼내어 목표 지점인지 확인하고, 갈 수 있는 이웃 길들을 전부 스택에 밀어 넣습니다(Push).
+```c
+// miro.c의 핵심 탐색(DFS) 루프
+while (!is_empty(&s)) {
+    here = pop(&s); // 가장 최근에 발견한 이웃 길로 이동 (LIFO)
+
+    if (maze[here.r][here.c] == GOAL) {
+        printf("성공\n");
+        return 1;
+    }
+
+    maze[here.r][here.c] = PATH; // 방금 지나간 길은 '+' 로 지도에 표시
+    push(&path, here); // 실제 지나온 궤적을 'path' 스택에 순서대로 기록
+    push_next(&s, here, maze, sz); // 상하좌우 갈 수 있는 길들을 탐색 스택에 넣음
+}
+```
+*   **분석**: `path` 스택은 **"내가 지금 서있는 곳까지 걸어온 실제 발자취"** 만 보관하고, 메인 스택(`s`)은 **"앞으로 가봐야 할 잠재적인 갈림길 후보들"** 을 기억하는 역할을 나눈 것이 핵심입니다.
+
+#### B. 막다른 길과 백트래킹(Backtracking)
+막다른 길에 도달하면, 스택(`s`)에서 꺼낸 '다음 탐색 후보지'가 내가 방금 서 있던 곳과 인접하지 않게 됩니다(갑자기 텔레포트한 것처럼 됨).
+```c
+if (!is_empty(&path)) {
+    elem_t prev = peek(&path);
+    // 방금 전 경로(prev)와 현재 갈 후보지(here)가 서로 붙어있지 않다면 (막다른 길 도착)
+    if (!is_neighbor(prev, here)) {
+        // 후보지와 이어지는 교차로가 나올 때까지 path 스택을 팝하며 후진 (Backtrack)
+        while (!is_empty(&path) && !is_neighbor(peek(&path), here)) {
+            elem_t back = pop(&path);
+            maze[back.r][back.c] = VISIT; // 잘못 들어와서 되돌아나온 길을 '0'으로 영구 마킹
+        }
+    }
+}
+```
+*   **분석**: 방금 전까지 직진하다가 벽에 막혔다면, 예전에 지나친 교차로로 다시 돌아가서 다른 길을 시도해야 합니다. 이 로직이 바로 DFS 알고리즘의 꽃이라 불리는 **백트래킹(Backtracking)** 입니다.
+
+#### C. 갈림길 스택 집어넣기 (`push_next`)
+현재 위치에서 상하좌우 4방향을 검사하여 이동할 수 있는지 판별합니다.
+```c
+void push_next(Stack *sp, elem_t here, char (*maze)[MAZE_SIZE], int sz) {
+    int dr[] = {-1, 0, 1, 0}; // 상, 좌, 하, 우
+    int dc[] = {0, -1, 0, 1};
+
+    for (int i = 0; i < 4; i++) {
+        int nr = here.r + dr[i];
+        int nc = here.c + dc[i];
+        
+        // 보드 범위를 벗어나지 않고, 도로('.')나 목적지('G')라면 스택에 담기
+        if (nr >= 0 && nr < sz && nc >= 0 && nc < sz) {
+            if (maze[nr][nc] == ROAD || maze[nr][nc] == GOAL) {
+                elem_t next = {nr, nc};
+                push(sp, next);
+            }
+        }
+    }
+}
+```
+
+### 2. 아키텍처 흐름도 (2-Stack 미로 탐색 DFS)
+"앞으로 갈 길"을 담는 스택과 "내가 걸어온 길"을 담는 스택이 협력하는 과정입니다.
+```mermaid
+graph TD
+    Start["🏁 미로 입구에서 시작"] --> sPush["1️⃣ 탐색 스택(s)에 현재 위치 쑤셔넣기"]
+    sPush --> MainLoop["2️⃣ 탐색 스택에서 하나 꺼내기 (pop)"]
     
-    Push --> S
-    ResultPush --> S
+    MainLoop --> GoalCheck{"이곳이 목적지('G')인가?"}
+    GoalCheck -- YES --> Success["🎉 탈출 성공! 프로그램 종료"]
+    
+    GoalCheck -- NO (일반 길) --> PathCheck{"방금 전 위치와 이어진 길인가?"}
+    PathCheck -- YES --> MarkPath["3️⃣ 경로 스택(path)에 발자취 하나 기록"]
+    
+    PathCheck -- NO (길이 끊겨 옛날 갈림길로 순간이동함) --> Backtrack["⚠️ 막다른 골목에서 후진 (Backtrack!)<br/>경로 스택(path)을 하나씩 꺼내며<br/>잘못 온 길을 '0'으로 영구 마킹"]
+    Backtrack --> MarkPath
+    
+    MarkPath --> SearchNext["4️⃣ 내 상하좌우 4방향을 탐색"]
+    SearchNext --> PushNeighbor["갈 수 있는 길('.', 'G')을 찾아<br/>탐색 스택(s)에 다시 넣기"]
+    PushNeighbor --> MainLoop
 ```
 
 ---
@@ -339,7 +452,8 @@ graph LR
 
 1.  **메모리 관리**: `malloc`/`realloc` 결과가 `NULL`인지 항상 확인해야 안전합니다. 또한, 프로그램 종료 전 `free_list`를 통해 모든 힙 공간을 반환해야 합니다.
 2.  **데이터 복사 방식**: 포인터만 복사하면 원본이 바뀔 때 값이 깨집니다(`Shallow Copy`). `strncpy`나 `strdup`을 써서 새로운 공간에 내용을 복제(`Deep Copy`)해야 합니다.
-3.  **스택 연산 순서**: 스택에서 먼저 꺼낸 값이 이항 연산의 **오른쪽** 피연산자(`rhs`)임을 주의하세요. (예: `lhs / rhs`)
+3.  **스택 연산 순서**: 계산기 스택에서 꺼낸 값이 이항 연산의 **오른쪽** 피연산자(`rhs`)임을 주의하세요. (예: `lhs / rhs`)
+4.  **좌표의 x, y 와 배열의 r, c 혼동**: 미로나 보드판 문제를 풀 때, 첫 번째 인자는 배열의 행(`r`, 세로 위치, y)이고 두 번째 인자는 열(`c`, 가로 위치, x)입니다. 이를 헷갈리면 배열 인덱스 바운드 에러가 잦습니다.
 
 ---
 
@@ -349,7 +463,8 @@ graph LR
 *   **3주차**: `gcc arrlist.c week3hw.c -o week3`
 *   **4주차**: `gcc arrlist.c elemcoord.c main.c -o week4`
 *   **5주차**: `gcc stack.c eval.c -o eval` (Basic) / `gcc stack.c convert.c -o convert` (Challenge)
+*   **6주차**: `gcc miro.c stack.c elemchar.c -o miro` 후 `./miro < input.txt` 로 파일 리다이렉션 실행
 
 ---
 
-이 가이드를 통해 자료구조의 설계 철학(추상화, 캡슐화)과 실제 구현 능력을 동시에 키울 수 있습니다. 각 주차별 소스 코드와 대조하며 학습하세요!
+이 가이드를 통해 자료구조의 설계 철학(추상화, 캡슐화)과 데이터 흐름 제어(Backtracking 등) 능력을 한 번에 키울 수 있습니다. 각 파일의 소스 코드와 대조하며 핵심 로직을 마스터하세요!

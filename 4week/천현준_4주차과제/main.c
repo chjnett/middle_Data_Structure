@@ -35,7 +35,7 @@ int main() {
   // 2. 결과 선택 출력부
   int choice;
   printf("\n--- 보드 확인 서비스 ---\n");
-  while (1) {
+  while (1) { 
     printf("확인할 집합 번호 입력 (1~3, 종료는 0): ");
     if (scanf("%d", &choice) != 1 || choice == 0)
       break;
@@ -112,6 +112,7 @@ void show_board(arrlist_t *listp) {
     elem_t e = get_at(listp, i);
     if (e->r >= 0 && e->r < 10 && e->c >= 0 && e->c < 10) {
       board[e->r][e->c] = (e->n % 10) + '0';
+      //행,열
     }
   }
 

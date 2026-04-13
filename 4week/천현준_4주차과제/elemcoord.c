@@ -24,6 +24,8 @@ elem_t get_next() {
     return NULL;
 
   // 좌표의 번호(n), 행(r), 열(c) 순으로 입력받음
+  //scanf의 반환값은 성공횟수임
+  //3을 반환하지 못하면 free를 통해서 해제
   if (scanf("%d %d %d", &e->n, &e->r, &e->c) != 3) {
     free(e);
     return NULL;
